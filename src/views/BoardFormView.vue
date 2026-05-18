@@ -14,13 +14,19 @@ function goList() {
 }
 
 async function onSubmit(payload) {
+  if (!payload?.writerMid) {
+    window.alert('로그인 정보가 없습니다. 다시 로그인해 주세요.')
+    router.push({ name: 'Login', query: { redirect: '/boards/new' } })
+    return
+  }
   try {
     const created = await boardStore.create(payload)
     const bno = created?.bno
     if (bno != null) router.push({ name: 'BoardDetail', params: { bno: String(bno) } })
     else router.push({ name: 'BoardList' })
-  } catch {
-    /* error on store */
+  } catch (e) {
+    const msg = error.value ?? (e instanceof Error ? e.message : '게시글 등록에 실패했습니다.')
+    window.alert(msg)
   }
 }
 </script>

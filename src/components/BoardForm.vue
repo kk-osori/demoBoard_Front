@@ -1,6 +1,8 @@
 <script setup>
 // src/components/BoardForm.vue
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useAuthStore } from '../stores/authStore.js'
 
 const props = defineProps({
   /** 'create' | 'edit' */
@@ -20,16 +22,24 @@ const props = defineProps({
 
 const emit = defineEmits(['submit', 'cancel'])
 
+const authStore = useAuthStore()
+const { user } = storeToRefs(authStore)
+
 const title = ref('')
 const content = ref('')
-const writerName = ref('')
+
+const writerLabel = computed(() => {
+  if (props.mode === 'edit') {
+    return props.initial?.writerName ?? props.initial?.writerMid ?? '—'
+  }
+  return user.value?.mname || user.value?.mid || '—'
+})
 
 watch(
   () => props.initial,
   (val) => {
     title.value = val?.title ?? ''
     content.value = val?.content ?? ''
-    writerName.value = val?.writerName ?? val?.writer ?? ''
   },
   { immediate: true },
 )
@@ -39,10 +49,11 @@ function onSubmit() {
     title: title.value.trim(),
     content: content.value,
   }
-  const w = writerName.value.trim()
-  if (w) {
-    payload.writerName = w
-    payload.writer = w
+  if (props.mode === 'create') {
+    const writerMid = user.value?.mid
+    if (writerMid) {
+      payload.writerMid = writerMid
+    }
   }
   emit('submit', payload)
 }
@@ -51,8 +62,8 @@ function onSubmit() {
 <template>
   <form class="board-form" @submit.prevent="onSubmit">
     <div v-if="mode === 'create'" class="field">
-      <label for="bf-writer">작성자</label>
-      <input id="bf-writer" v-model="writerName" type="text" autocomplete="off" placeholder="선택" />
+      <label>작성자</label>
+      <p class="writer-readonly muted">{{ writerLabel }}</p>
     </div>
     <div class="field">
       <label for="bf-title">제목</label>
@@ -88,6 +99,12 @@ label {
   color: var(--muted);
 }
 
+.writer-readonly {
+  margin: 0;
+  padding: 0.55rem 0;
+  font-size: 0.95rem;
+}
+
 input,
 textarea {
   width: 100%;
@@ -97,6 +114,7 @@ textarea {
   font: inherit;
   background: var(--surface);
   color: inherit;
+  box-sizing: border-box;
 }
 
 textarea {

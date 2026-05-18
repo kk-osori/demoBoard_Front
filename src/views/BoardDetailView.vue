@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useBoardStore } from '../stores/boardStore.js'
+import { useAuthStore } from '../stores/authStore.js'
 import * as repliesApi from '../api/repliesApi.js'
 import BoardForm from '../components/BoardForm.vue'
 
@@ -17,7 +18,9 @@ const props = defineProps({
 const router = useRouter()
 const route = useRoute()
 const boardStore = useBoardStore()
+const authStore = useAuthStore()
 const { detail, loading, error } = storeToRefs(boardStore)
+const { user } = storeToRefs(authStore)
 
 const editing = ref(false)
 const replies = ref([])
@@ -90,7 +93,7 @@ function startCreateReply() {
   repliesError.value = null
   replyMode.value = 'create'
   selectedReply.value = null
-  replyWriter.value = ''
+  replyWriter.value = user.value?.mid ?? ''
   replyContent.value = ''
 }
 
@@ -111,9 +114,12 @@ function resolveBoardNumber() {
 
 async function saveReply() {
   if (!isReplyCreate.value) return
-  const replyer = replyWriter.value.trim()
+  const replyer = (user.value?.mid ?? replyWriter.value).trim()
   const replyText = replyContent.value.trim()
-  if (!replyer || !replyText) return
+  if (!replyer || !replyText) {
+    window.alert('로그인 후 댓글을 작성할 수 있습니다.')
+    return
+  }
 
   replySubmitting.value = true
   repliesError.value = null
@@ -127,6 +133,7 @@ async function saveReply() {
     await loadReplies(props.bno)
   } catch (e) {
     repliesError.value = e instanceof Error ? e.message : String(e)
+    window.alert(repliesError.value)
   } finally {
     replySubmitting.value = false
   }
@@ -146,6 +153,7 @@ async function updateCurrentReply() {
     await loadReplies(props.bno)
   } catch (e) {
     repliesError.value = e instanceof Error ? e.message : String(e)
+    window.alert(repliesError.value)
   } finally {
     replySubmitting.value = false
   }
@@ -267,16 +275,9 @@ async function onDelete() {
           class="reply-form"
           @submit.prevent="isReplyCreate ? saveReply() : updateCurrentReply()"
         >
-          <div class="field">
-            <label for="reply-writer">작성자</label>
-            <input
-              id="reply-writer"
-              v-model="replyWriter"
-              type="text"
-              required
-              autocomplete="off"
-              :disabled="isReplyEdit || replySubmitting"
-            />
+          <div v-if="isReplyCreate" class="field">
+            <label>작성자</label>
+            <p class="muted writer-readonly">{{ user?.mname || user?.mid || '—' }}</p>
           </div>
           <div class="field">
             <label for="reply-content">댓글 내용</label>
@@ -297,7 +298,7 @@ async function onDelete() {
               v-if="isReplyCreate"
               type="submit"
               class="btn primary"
-              :disabled="replySubmitting || !replyWriter.trim() || !replyContent.trim()"
+              :disabled="replySubmitting || !replyContent.trim()"
             >
               {{ replySubmitting ? '저장 중…' : '저장' }}
             </button>
@@ -458,5 +459,10 @@ textarea {
 
 textarea {
   resize: vertical;
+}
+
+.writer-readonly {
+  margin: 0;
+  font-size: 0.95rem;
 }
 </style>

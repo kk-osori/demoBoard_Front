@@ -19,12 +19,6 @@ export async function fetchMember(mid) {
   return data
 }
 
-/** POST /api/members — 201 Created */
-export async function createMember(payload) {
-  const { data } = await client.post('/members', payload)
-  return data
-}
-
 /** PUT /api/members/{mid} */
 export async function updateMember(mid, payload) {
   const { data } = await client.put(midPath(mid), payload)

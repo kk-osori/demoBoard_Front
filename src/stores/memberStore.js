@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as memberApi from '../api/memberApi.js'
+import * as authApi from '../api/authApi.js'
 
 function normalizePagePayload(data) {
   if (Array.isArray(data)) {
@@ -78,13 +79,13 @@ export const useMemberStore = defineStore('member', () => {
     }
   }
 
+  /** POST /api/auth/signup — 201 Created */
   async function create(payload) {
     loading.value = true
     error.value = null
     try {
-      const created = await memberApi.createMember(payload)
-      await loadList({ page: 0 })
-      return created
+      await authApi.register(payload)
+      return { mid: payload?.mid }
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
       throw e

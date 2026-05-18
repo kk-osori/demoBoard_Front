@@ -1,6 +1,22 @@
 <script setup>
 // src/App.vue
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import { useAuthStore } from './stores/authStore.js'
+
+const authStore = useAuthStore()
+const router = useRouter()
+const { isLoggedIn, user } = storeToRefs(authStore)
+
+async function onLogout() {
+  try {
+    await authStore.logout()
+    await router.push({ name: 'Login' })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : '로그아웃 중 오류가 발생했습니다.'
+    window.alert(msg)
+  }
+}
 </script>
 
 <template>
@@ -10,6 +26,11 @@ import { RouterLink, RouterView } from 'vue-router'
       <nav class="nav">
         <RouterLink to="/boards" active-class="active">게시판</RouterLink>
         <RouterLink to="/members" active-class="active">회원</RouterLink>
+        <template v-if="isLoggedIn">
+          <span class="user muted">{{ user?.mname || user?.mid }}</span>
+          <button type="button" class="btn-link" @click="onLogout">로그아웃</button>
+        </template>
+        <RouterLink v-else to="/login" active-class="active">로그인</RouterLink>
       </nav>
     </header>
     <main class="main">
@@ -46,6 +67,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
 .nav {
   display: flex;
+  align-items: center;
   gap: 1rem;
 }
 
@@ -57,6 +79,24 @@ import { RouterLink, RouterView } from 'vue-router'
 
 .nav a.active,
 .nav a:hover {
+  color: var(--accent);
+}
+
+.user {
+  font-size: 0.9rem;
+}
+
+.btn-link {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.btn-link:hover {
   color: var(--accent);
 }
 

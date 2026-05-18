@@ -1,5 +1,5 @@
 <script setup>
-// src/views/MemberFormView.vue
+// src/views/MemberFormView.vue — 회원가입 (POST /api/auth/signup)
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useMemberStore } from '../stores/memberStore.js'
@@ -9,18 +9,18 @@ const router = useRouter()
 const memberStore = useMemberStore()
 const { loading, error } = storeToRefs(memberStore)
 
-function goList() {
-  router.push({ name: 'MemberList' })
+function goLogin() {
+  router.push({ name: 'Login' })
 }
 
 async function onSubmit(payload) {
   try {
-    const created = await memberStore.create(payload)
-    const mid = created?.mid
-    if (mid != null && mid !== '') router.push({ name: 'MemberDetail', params: { mid: String(mid) } })
-    else router.push({ name: 'MemberList' })
-  } catch {
-    /* store.error */
+    await memberStore.create(payload)
+    window.alert('회원가입이 완료되었습니다. 로그인해 주세요.')
+    router.push({ name: 'Login' })
+  } catch (e) {
+    const msg = error.value ?? (e instanceof Error ? e.message : '회원가입에 실패했습니다.')
+    window.alert(msg)
   }
 }
 </script>
@@ -28,13 +28,13 @@ async function onSubmit(payload) {
 <template>
   <div class="view">
     <header class="view-header">
-      <h1>회원 등록</h1>
-      <button type="button" class="btn ghost" @click="goList">목록</button>
+      <h1>회원가입</h1>
+      <button type="button" class="btn ghost" @click="goLogin">로그인</button>
     </header>
 
     <p v-if="error" class="banner error">{{ error }}</p>
 
-    <MemberForm mode="create" :submitting="loading" @submit="onSubmit" @cancel="goList" />
+    <MemberForm mode="create" :submitting="loading" @submit="onSubmit" @cancel="goLogin" />
   </div>
 </template>
 

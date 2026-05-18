@@ -27,7 +27,7 @@ function goDetail(mid) {
   <div class="view">
     <header class="view-header">
       <h1>회원</h1>
-      <button type="button" class="btn primary" @click="goNew">회원 등록</button>
+      <button type="button" class="btn primary" @click="goNew">회원가입</button>
     </header>
 
     <p v-if="error" class="banner error">{{ error }}</p>
